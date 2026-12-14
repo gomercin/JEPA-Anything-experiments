@@ -66,6 +66,26 @@ def design(check, deadline):
     return np.array([1.0, *np.minimum(check, 3.0), (deadline - 20) / 4])
 
 
+def competence_values(weights, deadline, check, quality):
+    # Ordinary answer-quality heuristic. It sees only old selected offers.
+    values = np.zeros(len(ARMS))
+    for arm, h in enumerate(FOCUS[1:], 1):
+        if arm == 9:
+            values[arm] = 0.5 * np.dot(
+                weights, check - np.array([0.13**2, 0.13**2 * 7.5 / 64])
+            )
+            continue
+        if arm <= 2 or arm >= 7:
+            n = 16 if arm >= 7 else min(16, deadline - (8 if h == 0 else 16) + 1)
+            # Own future sensor noise floor, supplied from the simulator.
+            q = 0.13**2 if h == 0 else 0.13**2 * 7.5 / 64
+        else:
+            n = 16
+            q = quality[arm]
+        values[arm] = weights[h] * n / 16 * (check[h] - q)
+    return values
+
+
 class Seeker:
     def __init__(self, memory, seed):
         self.quality = memory.quality.copy()
@@ -126,26 +146,7 @@ class Seeker:
         elif name == "recent":
             values = recent @ weights
         elif name == "competence":
-            # Ordinary answer-quality heuristic. It sees only old selected offers.
-            values = np.zeros(len(ARMS))
-            for arm, h in enumerate(FOCUS[1:], 1):
-                if arm == 9:
-                    values[arm] = 0.5 * np.dot(
-                        weights, check - np.array([0.13**2, 0.13**2 * 7.5 / 64])
-                    )
-                    continue
-                if arm <= 2 or arm >= 7:
-                    n = (
-                        16
-                        if arm >= 7
-                        else min(16, deadline - (8 if h == 0 else 16) + 1)
-                    )
-                    # Own future sensor noise floor, supplied from the simulator.
-                    q = 0.13**2 if h == 0 else 0.13**2 * 7.5 / 64
-                else:
-                    n = 16
-                    q = quality[arm]
-                values[arm] = weights[h] * n / 16 * (check[h] - q)
+            values = competence_values(weights, deadline, check, quality)
         else:
             fit = "seeker" if name == "solo_seeker" else name
             x = design(check, deadline)
