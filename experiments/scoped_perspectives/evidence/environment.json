@@ -1,0 +1,54 @@
+{
+  "python": "3.14.8 (v3.14.8:8e6e75d9102, Sep 30 2026, 14:34:30) [Clang 21.0.0 (clang-2100.1.1.101)]",
+  "platform": "macOS-26.7.3-arm64-arm-64bit-Mach-O",
+  "numpy": "2.5.3",
+  "torch": "2.14.0",
+  "torch_threads_in_runs": 1,
+  "deterministic_torch": true,
+  "OPENBLAS_NUM_THREADS": 1,
+  "parent": "49f69a9eb416daeac2962144dfe1312188689748",
+  "frozen_calls": {
+    "single_scope": "1e64d26",
+    "temporal": "e77c878",
+    "scalar_requests": "7596640"
+  },
+  "exposed_requests": "86353c8",
+  "splits": [
+    200001,
+    200002,
+    200003
+  ],
+  "development": [
+    101,
+    102,
+    103,
+    104
+  ],
+  "reserve": [
+    2401,
+    2402,
+    2403,
+    2404,
+    2405,
+    2406,
+    2407,
+    2408,
+    2409,
+    2410,
+    2411,
+    2412,
+    2413,
+    2414,
+    2415,
+    2416,
+    2417,
+    2418,
+    2419,
+    2420
+  ],
+  "independent_unit": "family",
+  "retrospective": [
+    "55 PR #19 failures",
+    "crossed direction and state interventions on split 200003"
+  ]
+}
