@@ -109,14 +109,14 @@ def excerpt(tape, backing, end, rotate):
 
 
 @torch.no_grad()
-def partial_offers(seed, model, m):
+def partial_offers(seed, model, m, split=SPLIT):
     # Replace only the partner's potential lesson in the one-part practice world.
     out = copy.copy(m)
     out.offers = m.offers.copy()
     for block, first in enumerate(range(0, len(m.features), 16)):
         span = slice(first, first + 16)
         days, size = m.features[span].shape[:2]
-        key = 400000 + seed * 1000 + SPLIT * 100 + block
+        key = 400000 + seed * 1000 + split * 100 + block
         passage = bank(key, "exam", days * size, 12, True)
         out.offers[span, :, 3] = model(passage.v).reshape(days, size, 3).numpy()
     return out
