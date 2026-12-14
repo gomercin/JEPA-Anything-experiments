@@ -143,6 +143,16 @@ def summarize_curves(rows):
     return results
 
 
+def archive_parents(parents, seeds, output):
+    rows = [
+        json.loads(
+            gzip.decompress((parents / str(seed) / "scores.json.gz").read_bytes())
+        )
+        for seed in seeds
+    ]
+    save_json(output / "parents.json.gz", rows)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("panel", choices=("development", "fresh"))
@@ -163,6 +173,8 @@ def main():
         rows.append(solo_pieces(seed, directory))
     save_json(args.output / "paired.json.gz", rows)
     save_json(args.output / "summary.json", summarize_curves(rows))
+    if args.panel == "fresh":
+        archive_parents(args.parents, seeds, args.output)
 
 
 if __name__ == "__main__":
