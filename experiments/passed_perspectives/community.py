@@ -100,6 +100,21 @@ def register(a, b):
     return u @ v
 
 
+def exemplars(cards, a, b):
+    # A sign-free direction can be indicated by a mutually observed event.
+    # Each custodian sees only its local readings indexed by the shared order.
+    left = a / np.maximum(np.linalg.norm(a, axis=1, keepdims=True), 1e-12)
+    right = b / np.maximum(np.linalg.norm(b, axis=1, keepdims=True), 1e-12)
+    indices = {}
+    out = {}
+    for k, c in cards.items():
+        j = int(np.argmax(np.abs(left @ c.axis)))
+        indices[k] = j
+        u = right[j].copy()
+        out[k] = replace(c, axis=u, covariance=c.error * np.outer(u, u))
+    return out, indices
+
+
 def advise(cards, frame, cov):
     axes = np.zeros((2, 3))
     if not cards:
@@ -111,7 +126,20 @@ def advise(cards, frame, cov):
     return ([] if local < 0 else [keys[local]]), axes
 
 
-def live(rule, world, film, drift, players, frames, anchors, source, meet, duet, coin):
+def live(
+    rule,
+    world,
+    film,
+    drift,
+    players,
+    frames,
+    anchors,
+    source,
+    meet,
+    duet,
+    coin,
+    audit_frames=False,
+):
     table = rule in (
         "shelf",
         "shelf_clear",
@@ -150,12 +178,47 @@ def live(rule, world, film, drift, players, frames, anchors, source, meet, duet,
             if rule == "anchors":
                 a, b = anchors[i]
                 bridge = register(a @ store_frame, b @ frame)
-        if rule == "literal":
+        if available and rule == "literal_paid":
+            extra = 18
+        if rule in ("literal", "literal_paid"):
             bridge = np.eye(3)
         incoming = translate(available, bridge)
         fee = 6 * len(incoming) + extra
+        cue_indices = {}
+        if rule.startswith("cue") and available:
+            a, b = anchors[i]
+            cued, cue_indices = exemplars(available, a @ store_frame, b @ frame)
+            fee = 4 * len(available)
+            if "cached" not in rule:
+                fee += 9 + 3 * len(set(cue_indices.values()))
+            if rule.endswith("literal"):
+                incoming = translate(available, np.eye(3))
+            elif not rule.endswith("ideal"):
+                incoming = cued
         ids, axes = advise(incoming, frame, need(d0, b0, z))
         first = take(d0, b0, z, axes, ids, fee)
+        alignment = {}
+        if audit_frames and rule in ("cue", "cue_cached", "anchors") and incoming:
+            original_frame = translate(available, store_frame.T @ frame)
+            literal_frame = translate(available, np.eye(3))
+            scores = []
+            for counter in (original_frame, literal_frame):
+                other = axes.copy()
+                for k, card in counter.items():
+                    other[k] = frame @ card.axis
+                alternative = take(d0, b0, z, other, ids, fee)
+                scores.append(
+                    [score(d0, b0, alternative), score(d0, b0, alternative, ORACLE)]
+                )
+            alignment = {
+                "chosen": ids,
+                "exact": scores[0],
+                "literal": scores[1],
+                "squared_overlap": {
+                    k: float((c.axis @ original_frame[k].axis) ** 2)
+                    for k, c in incoming.items()
+                },
+            }
         if rule == "conventional":
             first = full(d0, b0, z, d0.ordinary)
         if rule == "private":
@@ -257,6 +320,12 @@ def live(rule, world, film, drift, players, frames, anchors, source, meet, duet,
                 "wrote": bool(writing),
                 "read_fee": fee,
                 "write_fee": write_cost,
+                **({"cue_indices": cue_indices} if rule.startswith("cue") else {}),
+                **(
+                    {"frame_fork": alignment}
+                    if audit_frames and rule in ("cue", "cue_cached", "anchors")
+                    else {}
+                ),
                 "old_asks": old_ids,
                 "changed_teacher_probe": probe,
                 "old_fork": [score(d0, b0, old), score(d0, b0, old, ORACLE)],
@@ -273,16 +342,16 @@ def live(rule, world, film, drift, players, frames, anchors, source, meet, duet,
     return rows
 
 
-def run(seed, cache):
+def run(seed, cache, *, split=SPLIT, first_person=16, policies=POLICIES, lottery=0):
     src = history(seed, cache)
     new, new_axis = develop_again(seed, src.artists[1])
-    film = material(seed, SPLIT, LENGTH * 4, src)
+    film = material(seed, split, LENGTH * 4, src)
     drift = []
     for d in film:
         v = d.offers.copy()
         v[:, 1] = raw(new, d.v)
         drift.append(replace(d, offers=v))
-    rng = np.random.default_rng(814051 + seed)
+    rng = np.random.default_rng(814051 + seed + lottery)
     meet = rng.random(LENGTH) > 0.18
     duet = rng.choice([-1, 0, 1], LENGTH, p=[0.25, 0.375, 0.375])
     coin = rng.random(LENGTH)
@@ -291,9 +360,9 @@ def run(seed, cache):
     anchors = []
     hashes = []
     for i in range(LENGTH):
-        f = rotation(921857 + seed * 32 + i, 3)
+        f = rotation(921857 + seed * 32 + i + lottery, 3)
         frames.append(f)
-        mature, _, young = newborn(seed, 16 + i)
+        mature, _, young = newborn(seed, first_person + i)
         stage = ("young", "practiced")[i % 2]
         model = young if stage == "young" else mature
         hashes.append(digest(model))
@@ -306,9 +375,20 @@ def run(seed, cache):
     paths = {
         world: {
             k: live(
-                k, world, film, drift, players, frames, anchors, src, meet, duet, coin
+                k,
+                world,
+                film,
+                drift,
+                players,
+                frames,
+                anchors,
+                src,
+                meet,
+                duet,
+                coin,
+                audit_frames=split == 300003,
             )
-            for k in POLICIES
+            for k in policies
         }
         for world in ("stable", "changed")
     }
