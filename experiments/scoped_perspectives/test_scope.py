@@ -68,7 +68,7 @@ def test_scoped_invitation_reads_only_the_requested_scalar_and_preserves_null_sp
     assert calls == [19, 19] and np.array_equal(cut, state)
 
 
-def test_missing_lesson_and_hidden_audition_labels_cannot_reach_private_translator():
+def test_private_translator_is_independent_of_all_teacher_messages():
     m = field()
     q = rotation(815, 6)
     rots = [rotation(i, 3) for i in range(4)]
