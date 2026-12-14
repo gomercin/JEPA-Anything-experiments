@@ -59,6 +59,8 @@ class Passage:
     truth: torch.Tensor
     native_truth: torch.Tensor
     t: torch.Tensor
+    turn: torch.Tensor
+    turn_truth: torch.Tensor
 
 
 def bank(seed, role, count, center, single):
@@ -89,19 +91,26 @@ def bank(seed, role, count, center, single):
         (q[track, end] - q[track, start]) / (8 * physics.dt),
         v[track, t + 8],
         t,
+        observed_v[track, end] - observed_v[track, start],
+        v[track, end] - v[track, start],
     )
 
 
-def recover(seed, cache):
+def parent_hashes(seed, cache, original):
     directory = cache / str(seed)
-    original = "development/paired.json.gz" if seed in DEV else "lesson/parents.json.gz"
     archived = next(row for row in read(ANCESTOR / original) if row["seed"] == seed)
     if not directory.exists():
         replay = run_seed(seed, cache)
         assert {k: v for k, v in replay.items() if k != "seconds"} == {
             k: v for k, v in archived.items() if k != "seconds"
         }
-    hashes = archived["state_sha256"]
+    return archived["state_sha256"]
+
+
+def recover(seed, cache):
+    directory = cache / str(seed)
+    original = "development/paired.json.gz" if seed in DEV else "lesson/parents.json.gz"
+    hashes = parent_hashes(seed, cache, original)
     b = restore(directory, "b_after", 3, hashes).requires_grad_(False)
     later, _ = record(seed + 4000, "a", 32)
     xp, yp = examples(later)

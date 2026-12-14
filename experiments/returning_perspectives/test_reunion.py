@@ -8,7 +8,12 @@ from experiments.coupled_oscillators.noise_data import add_noise
 from experiments.coupled_oscillators.nonlinear import DuffingSimulator
 from experiments.developing_perspectives.musicians import Musician
 
-from experiments.returning_perspectives.reunion import HISTORIES, ReturnedB, bank, messages
+from experiments.returning_perspectives.reunion import (
+    HISTORIES,
+    ReturnedB,
+    bank,
+    messages,
+)
 
 
 def test_two_private_sensors_and_time_alignment():
