@@ -14,7 +14,6 @@ from experiments.seeking_perspectives.check_again import checkpoint
 from experiments.seeking_perspectives.peer import choose, fit_models
 from experiments.seeking_perspectives.selection import competence_values
 from experiments.seeking_perspectives.workshop import (
-    ARMS,
     CACHE,
     ORACLE,
     PRIVATE,
