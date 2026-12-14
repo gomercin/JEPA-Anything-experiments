@@ -59,6 +59,10 @@ def acquire(seed, m):
         memory.observe(arm, check, deadline, gain, quality)
         if quality is not None:
             prior[arm] = quality
+    return fit_models(ledger), Seeker(memory, seed), ledger
+
+
+def fit_models(ledger):
     fits = {}
     for mode in ("responsive", "lagged"):
         coefficients = []
@@ -83,7 +87,7 @@ def acquire(seed, m):
                 )
             )
         fits[mode] = np.stack(coefficients)
-    return fits, Seeker(memory, seed), ledger
+    return fits
 
 
 def choose(fits, check, deadline, prior, goal, available):
