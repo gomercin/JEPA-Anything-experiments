@@ -316,7 +316,7 @@ def run(seed, cache, witness=False):
         "parent": m.parent,
         "old_notes": old_pitch.tolist(),
         "old_grade": float(prior[5]),
-        "last_encounters": tapes,
+        "last_encounters": {str(arm): day for arm, day in tapes.items()},
         "rows": rows,
         "slot32_state": hashlib.sha256(initial.tobytes()).hexdigest(),
     }

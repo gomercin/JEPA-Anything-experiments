@@ -290,7 +290,6 @@ def summarize(rows):
             "scheduled",
             "forget",
         ):
-
             ratios = []
             for f in by_seed:
                 base = sum(f[f"{world}_{comparison}"] for world in WORLDS)
