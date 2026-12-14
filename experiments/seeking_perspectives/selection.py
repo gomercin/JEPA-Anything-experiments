@@ -267,7 +267,7 @@ def continuation_forks(seed, m, selector, count=TEST):
     for block, (h, prep) in enumerate(prefixes):
         d = block * (SPAN + 1) + 1
         state = start(m, d - 1, h, prep)
-        goal, deadline, avail = sched[block * SPAN]
+        goal, _deadline, avail = sched[block * SPAN]
         choices = {}
         for forced in np.flatnonzero(avail):
             child = state
@@ -314,16 +314,16 @@ def preference_forks(seed, m, selector, count=24):
                 fixed = selector.choose("question", *args)
                 audit, actual = forks(m, d, h, state, 17, True, avail)
                 rows.append(
-                    dict(
-                        i=i,
-                        h=h,
-                        prep=prep,
-                        check=check.tolist(),
-                        chosen=chosen,
-                        fixed=fixed,
-                        audit=audit.tolist(),
-                        actual=actual.tolist(),
-                    )
+                    {
+                        "i": i,
+                        "h": h,
+                        "prep": prep,
+                        "check": check.tolist(),
+                        "chosen": chosen,
+                        "fixed": fixed,
+                        "audit": audit.tolist(),
+                        "actual": actual.tolist(),
+                    }
                 )
     return rows
 

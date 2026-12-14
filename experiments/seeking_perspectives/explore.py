@@ -30,7 +30,13 @@ def main():
                         after = lesson(m, day, hist, state, arm, True, 17)[0]
                         vals.append(perform(m, day, hist, after)[1].tolist())
                     panel.append(
-                        dict(seed=seed, day=day, history=hist, prep=prep, mse=vals)
+                        {
+                            "seed": seed,
+                            "day": day,
+                            "history": hist,
+                            "prep": prep,
+                            "mse": vals,
+                        }
                     )
     save_json(args.out / "forks.json.gz", panel)
     for hist in range(3):
