@@ -138,14 +138,14 @@ def family(seed, cache):
     return result
 
 
+def score_arm(row, receiver, teacher, task):
+    arm = row["receivers"][receiver][teacher]
+    return mean(arm["direct"] if task == "direct" else arm["turn"]["24"])
+
+
 def summarize(rows):
     out = {}
     for task in ("direct", "turn"):
-
-        def error(r, receiver, teacher):
-            arm = r["receivers"][receiver][teacher]
-            return mean(arm["direct"] if task == "direct" else arm["turn"]["24"])
-
         values = {
             k: []
             for k in (
@@ -167,10 +167,12 @@ def summarize(rows):
                         ("other", "original"),
                     ):
                         mentor = pupil if assignment == "own" else stranger
-                        pair.append(error(r, pupil, mentor + "_" + state))
+                        pair.append(score_arm(r, pupil, mentor + "_" + state, task))
                     values[assignment + "_" + state].append(mean(pair))
             for common in ("ordinary", "solo", "echo_only"):
-                values[common].append(mean(error(r, p, common) for p in r["receivers"]))
+                values[common].append(
+                    mean(score_arm(r, p, common, task) for p in r["receivers"])
+                )
         if task == "turn":
             values["velocity_trend"] = [mean(r["velocity_trend"]["24"]) for r in rows]
         out[task] = {

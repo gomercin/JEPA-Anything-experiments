@@ -7,7 +7,6 @@ import torch
 from experiments.coupled_oscillators.noise_data import add_noise
 from experiments.coupled_oscillators.nonlinear import DuffingSimulator
 from experiments.developing_perspectives.musicians import Musician
-
 from experiments.returning_perspectives.reunion import (
     HISTORIES,
     ReturnedB,
