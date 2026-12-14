@@ -244,13 +244,58 @@ def relay(families):
     return {"counts": dict(counts), "examples": examples, "contrasts": contrasts}
 
 
+def notes(families):
+    out = {}
+    for world in ("changed", "stable"):
+        for rule in ("anchors", "cue", "cue_cached"):
+            first, final, overlap, audit_results = [], [], [], []
+            pairs = 0
+            for f in families:
+                rows = f["paths"][world][rule]
+                active = [r for r in rows if r.get("frame_fork")]
+                pairs += sum(bool(r["asks"]) for r in active)
+                overlap.append(
+                    float(
+                        np.mean(
+                            [
+                                v
+                                for r in active
+                                for v in r["frame_fork"]["squared_overlap"].values()
+                            ]
+                        )
+                    )
+                )
+                first.append(
+                    sum(r["frame_fork"]["literal"][0] - r["scores"][0] for r in active)
+                    / len(rows)
+                )
+                audit_results.append(
+                    sum(
+                        r["frame_fork"]["literal"][1] - r["first_audit"] for r in active
+                    )
+                    / len(rows)
+                )
+                final.append(float(np.mean([r["scores"][-1] for r in rows])))
+            out[f"{world}_{rule}"] = {
+                "local_overlap": interval(overlap),
+                "same_invitation_same_fee": interval(first),
+                "audit_same_invitation_same_fee": interval(audit_results),
+                "final_solo": interval(final),
+                "invited_with_card": pairs,
+            }
+    return out
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    p.add_argument("kind", choices=("visit", "relay"))
+    p.add_argument("kind", choices=("visit", "relay", "notes"))
     p.add_argument("path", type=Path)
     a = p.parse_args()
     rows = [load(f) for f in sorted(a.path.glob("*.json.gz"))]
-    save_json(a.path / "audit.json", (visit if a.kind == "visit" else relay)(rows))
+    save_json(
+        a.path / "audit.json",
+        {"visit": visit, "relay": relay, "notes": notes}[a.kind](rows),
+    )
 
 
 if __name__ == "__main__":

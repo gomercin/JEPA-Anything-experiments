@@ -55,3 +55,13 @@ def test_scope_can_outlive_its_finders_own_need():
 def test_payback_can_reverse():
     assert lasting([1, -2, 3, 2]) == 3
     assert lasting([1, -2, 0]) is None
+
+
+def test_shared_note_index_survives_two_different_reporting_frames():
+    basis = np.eye(3)
+    a = rotation(192, 3)
+    b = rotation(318, 3)
+    card = community.Card(0, -a[2], 0.01, 1, 1, np.eye(3))
+    decoded, sent = community.exemplars({0: card}, basis @ a, basis @ b)
+    assert sent == {0: 2}
+    np.testing.assert_allclose(decoded[0].axis, b[2], atol=1e-12)

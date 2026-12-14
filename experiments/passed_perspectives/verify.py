@@ -15,7 +15,7 @@ from experiments.developing_perspectives.forecast_lesson import RESERVE
 from experiments.seeking_perspectives.audit import load
 from experiments.seeking_perspectives.workshop import CACHE
 
-from . import audit, community, referral
+from . import audit, community, references, referral
 from .rehearsal import HERE
 
 
@@ -41,19 +41,28 @@ def check_community(f):
                     assert r["joined"] and r["wrote"]
                 assert sum(r["scores"]) >= 0
                 assert r["read_fee"] <= 30
+                if policy.startswith("cue"):
+                    assert set(r["cue_indices"]) == set(r["incoming"])
+                    fee = len(r["cue_indices"]) * 4
+                    if fee and "cached" not in policy:
+                        fee += 9 + 3 * len(set(r["cue_indices"].values()))
+                    assert fee == r["read_fee"]
+                if r.get("frame_fork"):
+                    assert r["frame_fork"]["chosen"] == r["asks"]
                 if not r["link"]:
                     assert not r["incoming"]
                 if r["changed_teacher_probe"] and world == "stable":
                     a, b, c, d = r["changed_teacher_probe"]
                     assert max(abs(a - b), abs(c - d)) < 1e-10
-        for relay_row, shelf_row in zip(
-            arms["relay_clear"], arms["shelf_clear"], strict=True
-        ):
-            for key in ("asks", "old_asks", "write_fee", "read_fee", "joined"):
-                assert relay_row[key] == shelf_row[key]
-            np.testing.assert_allclose(
-                relay_row["scores"], shelf_row["scores"], rtol=0, atol=1e-11
-            )
+        if "relay_clear" in arms:
+            for relay_row, shelf_row in zip(
+                arms["relay_clear"], arms["shelf_clear"], strict=True
+            ):
+                for key in ("asks", "old_asks", "write_fee", "read_fee", "joined"):
+                    assert relay_row[key] == shelf_row[key]
+                np.testing.assert_allclose(
+                    relay_row["scores"], shelf_row["scores"], rtol=0, atol=1e-11
+                )
         assert arms["private"] == paths["stable"]["private"]
         assert arms["conventional"] == paths["stable"]["conventional"]
 
@@ -64,6 +73,7 @@ def verify(replay, cache):
     for kind, runner, recount in (
         ("visit", referral, audit.visit),
         ("relay", community, audit.relay),
+        ("notes", references, audit.notes),
     ):
         for split, seeds in (("dev", DEV), ("fresh", RESERVE)):
             directory = HERE / "evidence" / f"{kind}-{split}"
@@ -77,12 +87,12 @@ def verify(replay, cache):
                     assert same(runner.run(seed, cache), fam), path
                 ids = (
                     fam["participants"]
-                    if kind == "relay"
+                    if kind != "visit"
                     else [r["recipient_model_hash"] for r in fam["rows"]]
                 )
                 assert len(set(ids)) == len(ids) and not seen.intersection(ids)
                 seen.update(ids)
-                if kind == "relay":
+                if kind != "visit":
                     check_community(fam)
                 else:
                     for r in fam["rows"]:
@@ -112,13 +122,13 @@ def verify(replay, cache):
         "archives": results,
         "unique_recipient_states": len(seen),
         "parent": "5a34cdcc1b64a6f7cfa872cec889a598ed461b7d",
-        "freezes": ["575693d", "4f41759"],
+        "freezes": ["575693d", "4f41759", "9fbfbac"],
         "python": sys.version,
         "platform": platform.platform(),
         "numpy": np.__version__,
         "torch": torch.__version__,
         "torch_threads": torch.get_num_threads(),
-        "family_splits": [referral.SPLIT, community.SPLIT],
+        "family_splits": [referral.SPLIT, community.SPLIT, 300003],
     }
 
 
