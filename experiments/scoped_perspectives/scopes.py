@@ -157,33 +157,35 @@ def run(seed, cache):
     }
 
 
+def stage_score(r, name, time):
+    t = r["scores"][name]
+    if time == "career":
+        return np.mean(
+            [
+                t[k][0]
+                for k in (
+                    "acquisition",
+                    "alone",
+                    "private_1",
+                    "private_2",
+                    "retained",
+                )
+            ]
+        )
+    if time == "outside":
+        return np.mean(t["alone"][0][1:])
+    return np.mean(t[time][0])
+
+
 def metrics(family):
     out = {}
     for h in (0, 2):
         rows = [r for r in family["rows"] if r["h"] == h]
         for name in rows[0]["scores"]:
             for time in ("alone", "retained", "career", "outside"):
-
-                def read(r):
-                    t = r["scores"][name]
-                    if time == "career":
-                        return np.mean(
-                            [
-                                t[k][0]
-                                for k in (
-                                    "acquisition",
-                                    "alone",
-                                    "private_1",
-                                    "private_2",
-                                    "retained",
-                                )
-                            ]
-                        )
-                    if time == "outside":
-                        return np.mean(t["alone"][0][1:])
-                    return np.mean(t[time][0])
-
-                out[f"{h}_{name}_{time}"] = float(np.mean([read(r) for r in rows]))
+                out[f"{h}_{name}_{time}"] = float(
+                    np.mean([stage_score(r, name, time) for r in rows])
+                )
         for name in ("relative", "accuracy", "axis_gate", "conditional_accuracy"):
             mat = np.array([r["matrices"][name] for r in rows])
             out[f"{h}_{name}_active"] = float(np.mean(mat[:, 0, 0]))
