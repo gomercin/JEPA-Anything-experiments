@@ -97,15 +97,17 @@ def scoped(
         raise ValueError("Exceeded the rehearsal budget")
     child = state.copy()
     base = predict(m, d, h, state, slice(0, read))[:, 0]
-    active = [i for i in invited if i not in discard]
-    if active:
-        u = directions[active]
-        residuals = []
-        for i in active:
-            axis = directions[i]
-            response = senders[i](read, axis if headers else None)
+    active = []
+    residuals = []
+    for i in invited:
+        axis = directions[i]
+        response = senders[i](read, axis if headers else None)
+        if i not in discard:
             scalar = response if headers else response @ axis
             residuals.append(fit_step(m.features[d, :read], scalar - base @ axis))
+            active.append(i)
+    if active:
+        u = directions[active]
         coeff = np.column_stack(residuals)
         inverse = (
             np.eye(len(active))
